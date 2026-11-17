@@ -25,3 +25,6 @@ dist-ssr
 
 keystore.properties
 *.jks
+
+# Local verification logs and captures
+.tmp-verify/
