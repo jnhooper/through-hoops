@@ -63,6 +63,27 @@ Release builds are signed with `src-tauri/gen/android/keystore.properties`
 (`keyAlias`, `password`, `storeFile`; the file is git-ignored). A release build
 without it fails on purpose instead of producing an unsigned APK.
 
+## Run on iOS (currently blocked)
+
+The Xcode project is in `src-tauri/gen/apple`, and `src-tauri/Info.ios.plist`
+adds the camera, microphone and local network usage descriptions.
+`pnpm tauri ios dev '<simulator name>'` doesn't build yet, because of an
+upstream dependency problem:
+
+- **Cause:** libc 0.2.190 put the BSD routing-socket API (`rt_msghdr`,
+  `RTM_*`, `RTF_*`, `in6_ifreq`) behind `cfg(not(target_os = "ios"))`. Three
+  crates under iroh still use it on iOS: `netwatch` 0.19.3, `netdev` 0.46.3
+  (via netwatch) and `getifs` 0.6 (via `iroh-mdns-peer-lookup` → `hick`).
+- **What fixes it:** upgrade once iroh and `iroh-mdns-peer-lookup` depend on
+  versions of those crates that build on iOS. netdev 0.47.0 already has the
+  fix, but netwatch 0.19/0.20 only accept netdev 0.46. Then check with
+  `cd src-tauri && cargo build --target aarch64-apple-ios-sim --lib`.
+- **Temporary workaround (not committed):** downgrade libc in the lockfile
+  only:
+  `cargo update -p mio --precise 1.2.4 && cargo update -p libc --precise 0.2.189`.
+  mio 1.2.5 requires libc 0.2.190 or later. This builds for the simulator, but
+  the next `cargo update` undoes it.
+
 ## Checks
 
 ```sh
