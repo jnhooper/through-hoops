@@ -23,6 +23,7 @@ import {
   clearBufferedCandidates,
   isFromPeer,
 } from '../services/signaling';
+import { createFakeVideoTrack } from '../utils/fakeCamera';
 
 interface ActiveCallProps {
   contact: Contact | null;
@@ -309,7 +310,16 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
               return;
             }
             localStream = stream;
-            setIsVideoOff(true);
+            if (import.meta.env.DEV) {
+              // Dev machines without a camera (the iOS Simulator has none)
+              // would otherwise only ever send audio. Release builds keep
+              // the audio-only behaviour. Cleanup stops this track like any
+              // other, which also stops its drawing interval.
+              console.info('[WebRTC] No camera: sending a synthetic dev video track');
+              stream.addTrack(createFakeVideoTrack('Simulator / no camera'));
+            } else {
+              setIsVideoOff(true);
+            }
           } catch (audioOnlyErr) {
             if (isStaleInitialization()) return;
             console.error('Failed to capture audio/video:', audioOnlyErr);
