@@ -7,14 +7,23 @@ use std::str::FromStr;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 
-// Schema shared by Rust startup and the tauri-plugin-sql migrations in lib.rs.
-// plugin-sql checksums migration SQL, so this text must never change: edit it
-// and existing installs fail their migration check. Add a new migration instead.
+// Schema created at startup by `open_pool`. Older builds also ran this exact
+// text as tauri-plugin-sql migrations, so existing databases already match it.
+// To change the schema, add a new idempotent statement instead of editing these.
 pub const CREATE_CONTACTS_TABLE: &str = "CREATE TABLE IF NOT EXISTS contacts (\n                iroh_node_id TEXT PRIMARY KEY,\n                name TEXT NOT NULL,\n                photo_path TEXT,\n                added_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n                last_called_at DATETIME\n            );";
 pub const CREATE_LOCAL_PROFILE_TABLE: &str = "CREATE TABLE IF NOT EXISTS local_profile (\n                id INTEGER PRIMARY KEY CHECK (id = 1),\n                name TEXT NOT NULL,\n                photo_path TEXT\n            );";
 
 /// The single Rust-side connection pool, opened at startup and kept in managed state.
 pub struct Db(pub SqlitePool);
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, sqlx::FromRow)]
+pub struct Contact {
+    pub iroh_node_id: String,
+    pub name: String,
+    pub photo_path: Option<String>,
+    pub added_at: Option<String>,
+    pub last_called_at: Option<String>,
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LocalProfile {
@@ -22,16 +31,16 @@ pub struct LocalProfile {
     pub photo_path: Option<String>,
 }
 
-/// Same file plugin-sql opens for `sqlite:contacts.db` (it resolves the name
-/// against app_config_dir).
+/// The database file. Older builds opened it through tauri-plugin-sql as
+/// `sqlite:contacts.db`, which resolves against app_config_dir, so keep it there.
 pub fn get_db_path<R: tauri::Runtime>(app: &AppHandle<R>) -> anyhow::Result<PathBuf> {
     let app_config_dir = app.path().app_config_dir()?;
     Ok(app_config_dir.join("contacts.db"))
 }
 
 /// Opens (creating if needed) the database at `path` and ensures the tables
-/// exist. `CREATE TABLE IF NOT EXISTS` is idempotent and leaves plugin-sql's
-/// `_sqlx_migrations` bookkeeping alone, so its migrations later no-op.
+/// exist. `CREATE TABLE IF NOT EXISTS` is idempotent; a `_sqlx_migrations`
+/// table left by older builds is unused and harmless.
 pub async fn open_pool(path: &Path) -> anyhow::Result<SqlitePool> {
     if let Some(dir) = path.parent() {
         tokio::fs::create_dir_all(dir).await?;
@@ -103,6 +112,70 @@ pub async fn upsert_contact(
     .await?;
 
     Ok(())
+}
+
+pub async fn query_contacts(pool: &SqlitePool) -> anyhow::Result<Vec<Contact>> {
+    // CAST keeps the DATETIME columns as the plain text SQLite stored, which is
+    // what the frontend parses.
+    let contacts = sqlx::query_as::<_, Contact>(
+        "SELECT iroh_node_id, name, photo_path,
+                CAST(added_at AS TEXT) AS added_at,
+                CAST(last_called_at AS TEXT) AS last_called_at
+         FROM contacts ORDER BY added_at DESC",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(contacts)
+}
+
+pub async fn touch_contact_last_called(pool: &SqlitePool, node_id: &str) -> anyhow::Result<()> {
+    sqlx::query("UPDATE contacts SET last_called_at = CURRENT_TIMESTAMP WHERE iroh_node_id = $1")
+        .bind(node_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn list_contacts(db: State<'_, Db>) -> Result<Vec<Contact>, String> {
+    query_contacts(&db.0)
+        .await
+        .map_err(|e| format!("Failed to load contacts: {e}"))
+}
+
+/// Inserts or updates a contact. The photo, when given, must be a file inside
+/// our avatars directory (where `perform_handshake` stores the peer's avatar).
+#[tauri::command]
+pub async fn save_contact(
+    node_id: String,
+    name: String,
+    photo_path: Option<String>,
+    app: AppHandle,
+    db: State<'_, Db>,
+) -> Result<(), String> {
+    let node_id = node_id.trim();
+    let name = name.trim();
+    if node_id.is_empty() || name.is_empty() {
+        return Err("Both Iroh Node ID and Name are required.".to_string());
+    }
+    let photo_path = match photo_path.filter(|p| !p.trim().is_empty()) {
+        Some(path) => {
+            let dir = avatars::avatars_dir(&app)?;
+            let canonical = avatars::ensure_within_dir(Path::new(&path), &dir).await?;
+            Some(canonical.to_string_lossy().to_string())
+        }
+        None => None,
+    };
+    upsert_contact(&db.0, node_id, name, photo_path.as_deref())
+        .await
+        .map_err(|e| format!("Failed to save contact: {e}"))
+}
+
+#[tauri::command]
+pub async fn mark_contact_called(node_id: String, db: State<'_, Db>) -> Result<(), String> {
+    touch_contact_last_called(&db.0, &node_id)
+        .await
+        .map_err(|e| format!("Failed to update contact: {e}"))
 }
 
 #[tauri::command]
@@ -258,6 +331,37 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(count, 1);
+        pool.close().await;
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn contacts_round_trip_with_text_timestamps() {
+        let dir =
+            std::env::temp_dir().join(format!("through-hoops-db-test-{}", uuid::Uuid::new_v4()));
+        let pool = open_pool(&dir.join("contacts.db")).await.unwrap();
+
+        upsert_contact(&pool, "peer", "Peer", Some("/a.png"))
+            .await
+            .unwrap();
+        let contacts = query_contacts(&pool).await.unwrap();
+        assert_eq!(contacts.len(), 1);
+        assert_eq!(contacts[0].name, "Peer");
+        assert_eq!(contacts[0].photo_path.as_deref(), Some("/a.png"));
+        assert!(contacts[0].added_at.is_some());
+        assert_eq!(contacts[0].last_called_at, None);
+
+        touch_contact_last_called(&pool, "peer").await.unwrap();
+        upsert_contact(&pool, "peer", "Renamed", None)
+            .await
+            .unwrap();
+        let contacts = query_contacts(&pool).await.unwrap();
+        assert_eq!(contacts[0].name, "Renamed");
+        assert_eq!(contacts[0].photo_path, None);
+        // SQLite's CURRENT_TIMESTAMP text form, e.g. "2026-12-10 20:13:40".
+        let called = contacts[0].last_called_at.as_deref().unwrap();
+        assert_eq!(called.len(), 19, "unexpected timestamp {called}");
+
         pool.close().await;
         std::fs::remove_dir_all(&dir).unwrap();
     }
