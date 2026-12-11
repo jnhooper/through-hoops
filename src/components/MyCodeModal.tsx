@@ -67,7 +67,7 @@ export const MyCodeModal: React.FC<MyCodeModalProps> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
@@ -75,7 +75,7 @@ export const MyCodeModal: React.FC<MyCodeModalProps> = ({ isOpen, onClose }) => 
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl shadow-black/80 transition-all z-10">
+      <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl rounded-b-none sm:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 bg-zinc-900 border border-zinc-800 shadow-2xl shadow-black/80 transition-all z-10">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80">
           <div className="flex items-center gap-3">
@@ -90,7 +90,8 @@ export const MyCodeModal: React.FC<MyCodeModalProps> = ({ isOpen, onClose }) => 
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
+            aria-label="Close"
+            className="rounded-lg p-2 sm:p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -142,7 +143,7 @@ export const MyCodeModal: React.FC<MyCodeModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold shadow-lg shadow-violet-600/30 transition-all cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 py-3 sm:py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold shadow-lg shadow-violet-600/30 transition-all cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -159,7 +160,7 @@ export const MyCodeModal: React.FC<MyCodeModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
+                  className="px-4 py-3 sm:py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
                 >
                   Done
                 </button>

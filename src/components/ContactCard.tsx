@@ -94,13 +94,13 @@ export const ContactCard: React.FC<ContactCardProps> = ({
 
   return (
     <div
-      className={`group relative flex items-center justify-between p-4 rounded-2xl transition-all duration-200 border ${
+      className={`group relative flex items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl transition-all duration-200 border ${
         variant === 'recent'
           ? 'bg-gradient-to-br from-zinc-900/90 to-zinc-900/40 border-violet-500/20 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-950/20'
           : 'bg-zinc-900/60 border-zinc-800/80 hover:bg-zinc-900/90 hover:border-zinc-700/80'
       }`}
     >
-      <div className="flex items-center gap-4 min-w-0">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {/* Avatar */}
         <div className="relative shrink-0">
           {contact.photo_path ? (
@@ -137,7 +137,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
           {/* Iroh Node ID with Copy */}
           <div className="flex items-center gap-2 mt-0.5">
             <span
-              className="font-mono text-xs text-zinc-400 bg-zinc-950/60 px-2 py-0.5 rounded-md border border-zinc-800/80 truncate max-w-[210px]"
+              className="min-w-0 font-mono text-xs text-zinc-400 bg-zinc-950/60 px-2 py-0.5 rounded-md border border-zinc-800/80 truncate max-w-[210px]"
               title={contact.iroh_node_id}
             >
               {truncatedId}
@@ -146,7 +146,8 @@ export const ContactCard: React.FC<ContactCardProps> = ({
               type="button"
               onClick={handleCopyId}
               title="Copy Iroh Node ID"
-              className="p-1 rounded text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
+              aria-label="Copy Iroh Node ID"
+              className="shrink-0 p-1.5 sm:p-1 rounded text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -174,14 +175,15 @@ export const ContactCard: React.FC<ContactCardProps> = ({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-2 ml-4 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {onDelete && (
           <button
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
             title="Delete contact"
-            className="opacity-0 group-hover:opacity-100 p-2 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer"
+            aria-label={`Delete ${contact.name}`}
+            className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100 p-2.5 sm:p-2 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -190,7 +192,8 @@ export const ContactCard: React.FC<ContactCardProps> = ({
         <button
           type="button"
           onClick={() => onCall(contact)}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+          aria-label={`Call ${contact.name}`}
+          className="flex items-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Video className="h-3.5 w-3.5" />
           <span>Call</span>

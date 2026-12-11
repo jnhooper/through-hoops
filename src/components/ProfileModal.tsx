@@ -132,7 +132,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const busy = isSaving || isPicking;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
       <div
         className="fixed inset-0 bg-black/75 backdrop-blur-sm"
         onClick={handleClose}
@@ -142,7 +142,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-modal-title"
-        className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl shadow-black/80"
+        className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl rounded-b-none sm:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/80"
       >
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
           <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             onClick={handleClose}
             disabled={isSaving}
             aria-label="Close profile settings"
-            className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-50"
+            className="rounded-lg p-2 sm:p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-50"
           >
             <X className="h-5 w-5" />
           </button>
@@ -256,7 +256,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onChange={(event) => setName(event.target.value)}
                 disabled={busy}
                 placeholder="e.g. Alice Cooper"
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 transition-all focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-50"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-2.5 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 transition-all focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-50"
               />
               <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
                 Your latest saved name and avatar are read for every new contact handshake.
@@ -268,14 +268,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="button"
                 onClick={handleClose}
                 disabled={isSaving}
-                className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800/80 hover:text-zinc-200"
+                className="rounded-xl px-4 py-2.5 sm:py-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800/80 hover:text-zinc-200"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2 text-sm font-medium text-white shadow-lg shadow-violet-600/30 transition-all hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 sm:py-2 text-sm font-medium text-white shadow-lg shadow-violet-600/30 transition-all hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

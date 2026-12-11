@@ -184,10 +184,10 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-zinc-950">
+    <div className="min-h-dvh w-full flex flex-col bg-zinc-950">
       {/* Incoming Call Notification Modal */}
       {incomingCall && currentView === 'home' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="fixed inset-0 bg-black/80 backdrop-blur-md animate-fade-in" />
           <div className="relative w-full max-w-sm rounded-3xl bg-zinc-900 border border-violet-500/30 p-6 shadow-2xl shadow-violet-950/50 text-center z-10 animate-scale-up">
             <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-violet-600 to-indigo-600 text-white font-bold text-2xl shadow-xl mb-4">
@@ -204,11 +204,11 @@ export default function App() {
               {incomingCall.offerSignal ? 'Incoming P2P Video Call...' : 'Ringing... Preparing call'}
             </p>
 
-            <div className="flex items-center justify-center gap-4 mt-6">
+            <div className="flex items-center justify-center gap-3 sm:gap-4 mt-6">
               <button
                 type="button"
                 onClick={handleDeclineIncomingCall}
-                className="flex items-center gap-2 px-5 py-3 rounded-full bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer"
+                className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-5 py-3.5 sm:py-3 rounded-full bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer"
               >
                 <PhoneOff className="h-4 w-4" />
                 <span>Decline</span>
@@ -217,7 +217,7 @@ export default function App() {
                 type="button"
                 onClick={handleAcceptIncomingCall}
                 disabled={!incomingCall.offerSignal}
-                className="flex items-center gap-2 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/50 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+                className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-6 py-3.5 sm:py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/50 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
               >
                 <PhoneCall className="h-4 w-4" />
                 <span>{incomingCall.offerSignal ? 'Accept' : 'Connecting...'}</span>
