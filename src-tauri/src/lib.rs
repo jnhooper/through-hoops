@@ -21,6 +21,8 @@ pub fn run() {
         )
         // .plugin(tauri_plugin_log::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        // Used from Rust only (avatar import reads Android content:// URIs);
+        // the webview gets no fs permissions.
         .plugin(tauri_plugin_fs::init())
         // Setup persistent Iroh node and store in managed state
         .setup(|app| {
