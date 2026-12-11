@@ -1,13 +1,9 @@
-import Database from '@tauri-apps/plugin-sql';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { Contact } from '../types/contact';
 import type { LocalProfile, HandshakeResult } from '../types/profile';
 
-const DB_NAME = 'sqlite:contacts.db';
 const PROFILE_STORAGE_KEY = 'p2p_local_profile';
 const MOCK_STORAGE_KEY = 'p2p_mock_contacts';
-
-let dbInstance: Database | null = null;
 
 export const isTauriEnvironment = (): boolean => {
   return typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
@@ -61,33 +57,13 @@ const saveMockContacts = (contacts: Contact[]) => {
   }
 };
 
-export async function getDb(): Promise<Database | null> {
-  if (!isTauriEnvironment()) {
-    console.info('Running in browser: using simulated SQLite storage.');
-    return null;
-  }
-
-  if (!dbInstance) {
-    try {
-      dbInstance = await Database.load(DB_NAME);
-    } catch (err) {
-      console.error('Error connecting to SQLite database:', err);
-      throw err;
-    }
-  }
-  return dbInstance;
-}
-
 export async function loadContactsFromDb(): Promise<Contact[]> {
-  const db = await getDb();
-  if (!db) {
+  if (!isTauriEnvironment()) {
     return getMockContacts();
   }
 
-  const contacts = await db.select<Contact[]>(
-    'SELECT iroh_node_id, name, photo_path, added_at, last_called_at FROM contacts ORDER BY added_at DESC'
-  );
-  return contacts;
+  // All SQL runs in Rust; the webview has no direct database access.
+  return await invoke<Contact[]>('list_contacts');
 }
 
 export async function insertContact(
@@ -102,8 +78,7 @@ export async function insertContact(
     throw new Error('Both Iroh Node ID and Name are required.');
   }
 
-  const db = await getDb();
-  if (!db) {
+  if (!isTauriEnvironment()) {
     const list = getMockContacts();
     const newContact: Contact = {
       iroh_node_id: trimmedId,
@@ -127,19 +102,15 @@ export async function insertContact(
     return;
   }
 
-  await db.execute(
-    `INSERT INTO contacts (iroh_node_id, name, photo_path, added_at)
-     VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-     ON CONFLICT(iroh_node_id) DO UPDATE SET
-       name = excluded.name,
-       photo_path = excluded.photo_path`,
-    [trimmedId, trimmedName, photoPath || null]
-  );
+  await invoke('save_contact', {
+    nodeId: trimmedId,
+    name: trimmedName,
+    photoPath: photoPath || null,
+  });
 }
 
 export async function updateContactLastCalled(irohNodeId: string): Promise<void> {
-  const db = await getDb();
-  if (!db) {
+  if (!isTauriEnvironment()) {
     const list = getMockContacts();
     const updated = list.map((c) =>
       c.iroh_node_id === irohNodeId
@@ -150,15 +121,11 @@ export async function updateContactLastCalled(irohNodeId: string): Promise<void>
     return;
   }
 
-  await db.execute(
-    'UPDATE contacts SET last_called_at = CURRENT_TIMESTAMP WHERE iroh_node_id = $1',
-    [irohNodeId]
-  );
+  await invoke('mark_contact_called', { nodeId: irohNodeId });
 }
 
 export async function removeContact(irohNodeId: string): Promise<void> {
-  const db = await getDb();
-  if (!db) {
+  if (!isTauriEnvironment()) {
     const list = getMockContacts();
     saveMockContacts(list.filter((c) => c.iroh_node_id !== irohNodeId));
     return;

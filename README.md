@@ -65,11 +65,14 @@ without it fails on purpose instead of producing an unsigned APK.
 
 ## Checks
 
+CI (`.github/workflows/ci.yml`) runs these on every pull request into `main`.
+Run them locally before pushing:
+
 ```sh
 pnpm build                                        # tsc -b && vite build
 pnpm lint
 pnpm test                                         # vitest
-cd src-tauri && cargo test && cargo clippy --all-targets
+cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ## Layout

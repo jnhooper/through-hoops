@@ -310,6 +310,9 @@ async fn load_or_create_secret_key(app_handle: &AppHandle) -> Result<SecretKey> 
             )
         })?;
 
+        #[cfg(unix)]
+        restrict_secret_key_permissions(&key_file).await;
+
         log::info!(
             "Loaded persistent Iroh secret key from {}",
             key_file.display()
@@ -323,7 +326,7 @@ async fn load_or_create_secret_key(app_handle: &AppHandle) -> Result<SecretKey> 
             .await
             .with_context(|| format!("Failed to create directory {}", app_data_dir.display()))?;
 
-        tokio::fs::write(&key_file, secret_key.to_bytes())
+        write_secret_key(&key_file, &secret_key.to_bytes())
             .await
             .with_context(|| format!("Failed to write secret key to {}", key_file.display()))?;
 
@@ -332,6 +335,34 @@ async fn load_or_create_secret_key(app_handle: &AppHandle) -> Result<SecretKey> 
             key_file.display()
         );
         Ok(secret_key)
+    }
+}
+
+/// Writes the node's private key so only the current user can read it. On Unix
+/// the file is created with mode 0600.
+async fn write_secret_key(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+
+    let mut options = tokio::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options.open(path).await?;
+    file.write_all(bytes).await?;
+    file.sync_all().await
+}
+
+/// Older builds wrote the key with default (often world-readable) permissions.
+#[cfg(unix)]
+async fn restrict_secret_key_permissions(path: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let restricted = std::fs::Permissions::from_mode(0o600);
+    if let Err(err) = tokio::fs::set_permissions(path, restricted).await {
+        log::warn!(
+            "Unable to restrict permissions on {}: {err}",
+            path.display()
+        );
     }
 }
 
@@ -520,6 +551,27 @@ pub async fn perform_handshake(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn secret_key_file_is_private_to_the_user() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("through-hoops-key-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("node_secret.key");
+
+        super::write_secret_key(&path, &[7u8; 32]).await.unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        super::restrict_secret_key_permissions(&path).await;
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     use super::*;
     use std::time::Duration;
     use tauri::Listener;
