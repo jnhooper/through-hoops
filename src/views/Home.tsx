@@ -206,35 +206,39 @@ export const Home: React.FC<HomeProps> = ({ onStartCall }) => {
   }, [filteredContacts]);
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-zinc-950 text-zinc-100 pb-24">
+    <div className="flex-1 flex flex-col min-h-dvh bg-zinc-950 text-zinc-100 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-20 backdrop-blur-md bg-zinc-950/80 border-b border-zinc-900 px-6 py-4">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 shadow-md shadow-violet-900/30 text-white">
+      <header className="sticky top-0 z-20 backdrop-blur-md bg-zinc-950/80 border-b border-zinc-900 px-4 sm:px-6 pb-3 sm:pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 shadow-md shadow-violet-900/30 text-white">
               <Radio className="h-5 w-5 animate-pulse" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-white m-0 p-0">
+                <h1 className="text-lg font-bold tracking-tight text-white m-0 p-0 truncate">
                   through hoops
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20">
+                <span
+                  title="P2P Node Ready"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 p-1 sm:px-2 sm:py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20"
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  P2P Node Ready
+                  <span className="hidden sm:inline">P2P Node Ready</span>
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 m-0 p-0">
+              <p className="hidden sm:block text-xs text-zinc-400 m-0 p-0">
                 End-to-end encrypted direct peer connections
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsProfileOpen(true)}
               title="Edit your profile"
+              aria-label="Edit your profile"
               className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/70 px-2.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
             >
               {resolveAvatarUrl(localProfile.photo_path) ? (
@@ -251,24 +255,26 @@ export const Home: React.FC<HomeProps> = ({ onStartCall }) => {
               <span className="hidden max-w-24 truncate sm:inline">
                 {localProfile.name || 'Your Profile'}
               </span>
-              <Settings className="h-3.5 w-3.5 text-zinc-500" />
+              <Settings className="hidden sm:block h-3.5 w-3.5 text-zinc-500" />
             </button>
 
             <button
               type="button"
               onClick={() => setIsMyCodeOpen(true)}
               title="View my Iroh Node ID"
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-violet-600/15 hover:bg-violet-600/25 text-violet-300 hover:text-violet-200 border border-violet-500/30 transition-all text-xs font-semibold cursor-pointer shadow-sm"
+              aria-label="View my Iroh Node ID"
+              className="flex items-center gap-2 p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-violet-600/15 hover:bg-violet-600/25 text-violet-300 hover:text-violet-200 border border-violet-500/30 transition-all text-xs font-semibold cursor-pointer shadow-sm"
             >
-              <QrCode className="h-3.5 w-3.5" />
-              <span>My Code</span>
+              <QrCode className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">My Code</span>
             </button>
 
             <button
               type="button"
               onClick={() => fetchContacts()}
               title="Refresh contacts"
-              className="p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors"
+              aria-label="Refresh contacts"
+              className="p-2.5 sm:p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -277,9 +283,9 @@ export const Home: React.FC<HomeProps> = ({ onStartCall }) => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 pt-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6">
         {/* Search Bar */}
-        <div className="relative mb-6">
+        <div className="relative mb-5 sm:mb-6">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
             <Search className="h-4 w-4" />
           </div>
@@ -287,8 +293,8 @@ export const Home: React.FC<HomeProps> = ({ onStartCall }) => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search contacts by name or node key..."
-            className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800/80 pl-10 pr-4 py-3 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/80 transition-all shadow-inner"
+            placeholder="Search name or node key..."
+            className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800/80 pl-10 pr-4 py-3 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/80 transition-all shadow-inner"
           />
         </div>
 
@@ -424,7 +430,7 @@ export const Home: React.FC<HomeProps> = ({ onStartCall }) => {
       </main>
 
       {/* Floating Action Button (FAB) */}
-      <div className="fixed bottom-6 right-6 z-30">
+      <div className="fixed right-4 sm:right-6 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-6 z-30">
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}

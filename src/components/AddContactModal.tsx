@@ -73,7 +73,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
@@ -81,7 +81,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl shadow-black/80 transition-all z-10">
+      <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl rounded-b-none sm:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 bg-zinc-900 border border-zinc-800 shadow-2xl shadow-black/80 transition-all z-10">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80">
           <div className="flex items-center gap-3">
@@ -97,7 +97,8 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="rounded-lg p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors disabled:opacity-50"
+            aria-label="Close"
+            className="rounded-lg p-2 sm:p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors disabled:opacity-50"
           >
             <X className="h-5 w-5" />
           </button>
@@ -129,7 +130,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                 value={irohNodeId}
                 onChange={(e) => setIrohNodeId(e.target.value)}
                 placeholder="e.g. 7ba390d4f1883c749a02d41b..."
-                className="w-full rounded-xl bg-zinc-950/70 border border-zinc-800 pl-10 pr-4 py-2.5 text-sm font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all"
+                className="w-full rounded-xl bg-zinc-950/70 border border-zinc-800 pl-10 pr-4 py-2.5 text-base sm:text-sm font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all"
               />
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
@@ -142,14 +143,14 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
+              className="px-4 py-2.5 sm:py-2 text-sm font-medium rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-xl bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="flex items-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-medium rounded-xl bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isSubmitting ? (
                 <>

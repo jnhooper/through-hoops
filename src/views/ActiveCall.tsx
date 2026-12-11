@@ -23,6 +23,7 @@ import {
   clearBufferedCandidates,
   isFromPeer,
 } from '../services/signaling';
+import { createFakeVideoTrack } from '../utils/fakeCamera';
 
 interface ActiveCallProps {
   contact: Contact | null;
@@ -309,7 +310,16 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
               return;
             }
             localStream = stream;
-            setIsVideoOff(true);
+            if (import.meta.env.DEV) {
+              // Dev machines without a camera (the iOS Simulator has none)
+              // would otherwise only ever send audio. Release builds keep
+              // the audio-only behaviour. Cleanup stops this track like any
+              // other, which also stops its drawing interval.
+              console.info('[WebRTC] No camera: sending a synthetic dev video track');
+              stream.addTrack(createFakeVideoTrack('Simulator / no camera'));
+            } else {
+              setIsVideoOff(true);
+            }
           } catch (audioOnlyErr) {
             if (isStaleInitialization()) return;
             console.error('Failed to capture audio/video:', audioOnlyErr);
@@ -650,28 +660,31 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
   const nodeId = remoteNodeId || contact?.iroh_node_id || 'Unknown Node';
   const truncatedId =
     nodeId.length > 20 ? `${nodeId.slice(0, 10)}...${nodeId.slice(-8)}` : nodeId;
+  // Mobile webviews (iOS, Android) have no getDisplayMedia.
+  const canScreenShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
 
   return (
-    <div className="flex-1 flex flex-col h-screen bg-zinc-950 text-zinc-100 select-none overflow-hidden">
+    <div className="flex-1 flex flex-col h-dvh bg-zinc-950 text-zinc-100 select-none overflow-hidden">
       {/* Top Bar Overlay */}
-      <header className="relative z-20 flex items-center justify-between px-6 py-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
-        <div className="flex items-center gap-3">
+      <header className="relative z-20 flex items-center justify-between gap-3 px-4 sm:px-6 pb-3 sm:pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={handleHangUp}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 transition-colors cursor-pointer"
+            aria-label="Leave call"
+            className="shrink-0 flex items-center gap-2 p-2.5 sm:px-3 sm:py-1.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 text-xs font-medium border border-zinc-800 transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Leave</span>
+            <span className="hidden sm:inline">Leave</span>
           </button>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-white leading-tight m-0 p-0">
+          <div className="min-w-0">
+            <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <h2 className="max-w-full truncate text-base font-semibold text-white leading-tight m-0 p-0">
                 {contactName}
               </h2>
               <span
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                className={`shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                   connectionStatus === 'connected'
                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                     : connectionStatus === 'failed'
@@ -697,12 +710,12 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
                 )}
               </span>
             </div>
-            <p className="text-[11px] font-mono text-zinc-400 m-0 p-0">{truncatedId}</p>
+            <p className="hidden sm:block text-[11px] font-mono text-zinc-400 m-0 p-0">{truncatedId}</p>
           </div>
         </div>
 
         {/* Call Timer & Quality */}
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           <div className="flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-500/30">
             <span
               className={`h-2 w-2 rounded-full ${
@@ -713,7 +726,7 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
             />
             {formatDuration(seconds)}
           </div>
-          <div className="flex items-center gap-1 text-zinc-400 text-xs" title="WebRTC via Iroh Signaling">
+          <div className="hidden sm:flex items-center gap-1 text-zinc-400 text-xs" title="WebRTC via Iroh Signaling">
             <Signal className="h-4 w-4 text-emerald-400" />
             <span className="hidden sm:inline text-[11px]">
               {connectionStatus === 'connected' ? 'P2P QUIC' : 'Signaling'}
@@ -723,11 +736,11 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
       </header>
 
       {/* Main Video Stage */}
-      <main className="relative flex-1 flex items-center justify-center p-4">
+      <main className="relative flex-1 flex items-center justify-center sm:p-4">
         {/* Remote Video Container. Absolutely positioned because Android's
             Chromium webview does not treat h-full as a definite height here,
             so the box collapsed to zero once the placeholder was removed. */}
-        <div className="absolute inset-4 rounded-3xl bg-zinc-900 border border-zinc-800/80 overflow-hidden flex flex-col items-center justify-center shadow-2xl">
+        <div className="absolute inset-0 sm:inset-4 sm:rounded-3xl bg-zinc-900 sm:border border-zinc-800/80 overflow-hidden flex flex-col items-center justify-center shadow-2xl">
           {/* Remote Video Stream Element */}
           <video
             ref={remoteVideoRef}
@@ -740,7 +753,7 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
 
           {/* Placeholder when remote video is not yet streaming */}
           {!hasRemoteVideo && (
-            <div className="relative z-0 flex flex-col items-center">
+            <div className="relative z-0 flex flex-col items-center px-6 text-center">
               <div className="relative flex items-center justify-center">
                 <div className="absolute -inset-4 rounded-full bg-violet-500/20 animate-ping opacity-60" />
                 <div className="absolute -inset-8 rounded-full bg-indigo-500/10 animate-pulse" />
@@ -751,7 +764,7 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
               </div>
 
               <h3 className="mt-5 text-xl font-semibold text-zinc-100">{contactName}</h3>
-              <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-1.5">
+              <p className="text-xs text-zinc-400 flex items-center justify-center gap-1.5 mt-1.5">
                 {connectionStatus === 'connected' ? (
                   <>
                     <Volume2 className="h-3.5 w-3.5 text-emerald-400 animate-bounce" />
@@ -760,7 +773,8 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
                 ) : (
                   <>
                     <Loader2 className="h-3.5 w-3.5 text-violet-400 animate-spin" />
-                    Exchanging WebRTC SDP & ICE candidates via Iroh...
+                    <span className="sm:hidden">Connecting...</span>
+                    <span className="hidden sm:inline">Exchanging WebRTC SDP & ICE candidates via Iroh...</span>
                   </>
                 )}
               </p>
@@ -775,7 +789,7 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
           )}
 
           {/* Local PiP (Picture in Picture) */}
-          <div className="absolute bottom-4 right-4 z-20 w-44 h-32 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl overflow-hidden flex flex-col items-center justify-center">
+          <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 w-24 h-36 sm:w-44 sm:h-32 rounded-xl sm:rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl overflow-hidden flex flex-col items-center justify-center">
             {/* Local Video Stream Element */}
             <video
               ref={localVideoRef}
@@ -800,13 +814,14 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
       </main>
 
       {/* Bottom Controls Bar */}
-      <footer className="relative z-20 py-5 px-6 flex items-center justify-center bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-        <div className="flex items-center gap-3 bg-zinc-900/90 backdrop-blur-xl border border-zinc-800/80 px-6 py-3 rounded-full shadow-2xl">
+      <footer className="relative z-20 pt-4 sm:py-5 px-4 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-center bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+        <div className="flex items-center gap-3 bg-zinc-900/90 backdrop-blur-xl border border-zinc-800/80 px-4 sm:px-6 py-3 rounded-full shadow-2xl">
           {/* Mic Button */}
           <button
             type="button"
             onClick={toggleMute}
             title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+            aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
             className={`p-3.5 rounded-full transition-all cursor-pointer ${
               isMuted
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30'
@@ -821,6 +836,7 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
             type="button"
             onClick={toggleVideo}
             title={isVideoOff ? 'Turn on camera' : 'Turn off camera'}
+            aria-label={isVideoOff ? 'Turn on camera' : 'Turn off camera'}
             className={`p-3.5 rounded-full transition-all cursor-pointer ${
               isVideoOff
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30'
@@ -831,28 +847,32 @@ export const ActiveCall: React.FC<ActiveCallProps> = ({
           </button>
 
           {/* Screen Share */}
-          <button
-            type="button"
-            onClick={toggleScreenShare}
-            title={isScreenSharing ? 'Stop screen sharing' : 'Share screen'}
-            className={`p-3.5 rounded-full transition-all cursor-pointer ${
-              isScreenSharing
-                ? 'bg-violet-600 text-white'
-                : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
-            }`}
-          >
-            <Monitor className="h-5 w-5" />
-          </button>
+          {canScreenShare && (
+            <button
+              type="button"
+              onClick={toggleScreenShare}
+              title={isScreenSharing ? 'Stop screen sharing' : 'Share screen'}
+              aria-label={isScreenSharing ? 'Stop screen sharing' : 'Share screen'}
+              className={`p-3.5 rounded-full transition-all cursor-pointer ${
+                isScreenSharing
+                  ? 'bg-violet-600 text-white'
+                  : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
+              }`}
+            >
+              <Monitor className="h-5 w-5" />
+            </button>
+          )}
 
           {/* End Call Button */}
           <button
             type="button"
             onClick={handleHangUp}
             title="End call"
-            className="flex items-center gap-2 pl-4 pr-5 py-3.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm shadow-lg shadow-rose-900/50 transition-all hover:scale-105 active:scale-95 cursor-pointer ml-2"
+            aria-label="End call"
+            className="flex items-center gap-2 p-3.5 sm:pl-4 sm:pr-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm shadow-lg shadow-rose-900/50 transition-all hover:scale-105 active:scale-95 cursor-pointer ml-2"
           >
             <PhoneOff className="h-5 w-5" />
-            <span>End Call</span>
+            <span className="hidden sm:inline">End Call</span>
           </button>
         </div>
       </footer>

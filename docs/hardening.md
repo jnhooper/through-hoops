@@ -510,3 +510,27 @@ _(implementing agent: append here)_
   email. Change it if a different name or attribution is wanted.
 - **README claim to verify:** it says camera access in `tauri android dev`
   is unverified. Nobody has tested that on this Tauri CLI version.
+
+### iOS Simulator (plan steps 1–3)
+
+Status: **blocked on an upstream fix; no simulator calls run.**
+
+- **Done:** iOS 26.5 runtime installed (step 1). `src-tauri/Info.ios.plist` has
+  the camera, microphone, local network and Bonjour keys, and they merged into
+  the generated `gen/apple/app_iOS/Info.plist` (step 2). `gen/apple` is
+  committed. `.tmp-verify/` is git-ignored. The dev-only synthetic camera is in
+  place (step 3, `a15d1c4`).
+- **Mac peer:** the debug `.app` builds and runs. Its build doesn't touch the
+  iOS targets.
+- **Blocker:** `pnpm tauri ios dev` fails in the Rust build for
+  `aarch64-apple-ios-sim`. libc 0.2.190 put the BSD routing-socket API behind
+  `cfg(not(target_os = "ios"))`. `netwatch` 0.19.3 (iroh), `netdev` 0.46.3
+  (via netwatch) and `getifs` 0.6 (via `iroh-mdns-peer-lookup` → `hick`) all
+  use it on iOS. Fixing it needs an iroh upgrade that moves those crates to
+  versions that build on iOS. netdev 0.47.0 has the fix, but netwatch 0.19/0.20
+  only accept netdev 0.46. The README has the details.
+- **Not done:** the simulator calls (plan step 5), and the iOS checks in
+  "Not verified" above. No iOS behaviour has been observed.
+- **Caveat for when it runs:** both peers would share one Mac's network, so the
+  simulator run tests WebKit WebRTC and the iOS iroh build only. It says nothing
+  about NAT, Wi-Fi, or Local Network permission on a real iPhone.
